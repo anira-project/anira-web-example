@@ -2,9 +2,10 @@
 
 Inference doesn't have to run inside anira's WASM module — it can
 just as well run in JavaScript on the inference thread. This demo
-shows the simplest version of that: a **JavaScript engine** whose
-`process` anira calls from the Worker's C loop for every inference.
-It passes its inputs through, one native copy of the shared memory
+shows the simplest version of that: a **JavaScript engine**. anira
+calls its `load` once per model on each Worker, and the object `load`
+returns (an `Engine.Loaded`) has the `process` anira calls from the
+Worker's C loop for every inference. It passes its inputs through, one native copy of the shared memory
 per tensor (`copyWithin`). No model is loaded: the model config's
 entry names the engine and no `path`, and the pipeline registers the
 engine with `ANIRA_ENGINE_FLAG_NEEDS_NO_MODEL`, which makes an entry
@@ -14,7 +15,7 @@ So what you hear is the unmodified input, the handler's latency
 later. The point of the demo is the wire-up: an engine is defined
 with `defineEngine` in the context's **worker module** (`worker.ts`),
 which every inference Worker imports in its own realm before its
-loop; `process` is synchronous there. The
+loop; `load` and `process` are synchronous there. The
 [JS Copying demo](js-copying.html) writes the same engine as a class
 that copies sample by sample, the template for wrapping another
 runtime; the [ONNX Runtime Web Backend demo](onnx-runtime-web-backend.html)
