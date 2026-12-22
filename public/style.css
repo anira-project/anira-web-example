@@ -103,7 +103,9 @@ body {
   border-radius: var(--radius);
   text-decoration: none;
   color: var(--color-text);
-  transition: background var(--transition), border-color var(--transition),
+  transition:
+    background var(--transition),
+    border-color var(--transition),
     box-shadow var(--transition);
 }
 
@@ -208,9 +210,15 @@ body {
   margin-top: 0;
 }
 
-.demo-description h1 { font-size: 1.2rem; }
-.demo-description h2 { font-size: 1.05rem; }
-.demo-description h3 { font-size: 0.95rem; }
+.demo-description h1 {
+  font-size: 1.2rem;
+}
+.demo-description h2 {
+  font-size: 1.05rem;
+}
+.demo-description h3 {
+  font-size: 0.95rem;
+}
 
 .demo-description p {
   margin: 0.6em 0;
@@ -321,6 +329,13 @@ body {
   color: var(--color-text-muted);
   font-size: 0.85rem;
   font-weight: 500;
+}
+
+/* The setup failed (showLoadError): the reason in place of the spinner. */
+.loading-overlay--error .loading-overlay__text {
+  max-width: 80%;
+  color: var(--color-danger);
+  text-align: center;
 }
 
 @keyframes spin {
@@ -520,7 +535,9 @@ body {
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   cursor: pointer;
-  transition: color var(--transition), background var(--transition);
+  transition:
+    color var(--transition),
+    background var(--transition);
 }
 
 .source-tab:hover {

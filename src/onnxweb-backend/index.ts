@@ -1,13 +1,13 @@
 import { loadOnnxRuntimeWebBackend } from './setup'
 import { createAudioContext } from '../utils/audioContext'
-import { connectDryWet, setupDemoUI } from '../utils/setupDemoUI'
+import { connectDryWet, setupDemoUI, showLoadError } from '../utils/setupDemoUI'
 
 const audio = new Audio('vibes.mp3')
 const audioContext = createAudioContext(48000)
 
 // At load: the module, the context (its Workers import the worker module) and the configs.
 // The chain waits for the first Play.
-const demo = await loadOnnxRuntimeWebBackend()
+const demo = await loadOnnxRuntimeWebBackend().catch(showLoadError)
 
 const gainSlider = document.getElementById('gain-slider')! as HTMLInputElement
 const gainValue = document.getElementById('gain-value')!

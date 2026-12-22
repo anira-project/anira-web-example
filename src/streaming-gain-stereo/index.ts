@@ -1,12 +1,12 @@
 import { loadStreamingGainStereo } from './setup'
 import { createAudioContext } from '../utils/audioContext'
-import { connectDryWet, setupDemoUI } from '../utils/setupDemoUI'
+import { connectDryWet, setupDemoUI, showLoadError } from '../utils/setupDemoUI'
 
 const audio = new Audio('vibes.mp3')
 const audioContext = createAudioContext(48000)
 
 // At load: the module, the context and the configs. The chain waits for the first Play.
-const demo = await loadStreamingGainStereo()
+const demo = await loadStreamingGainStereo().catch(showLoadError)
 
 const { removeLoadingIndicator } = setupDemoUI({
   audio,

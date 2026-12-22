@@ -1,12 +1,12 @@
 import { loadSteerableNafx } from './setup'
 import { createAudioContext } from '../utils/audioContext'
-import { connectDryWet, setupDemoUI } from '../utils/setupDemoUI'
+import { connectDryWet, setupDemoUI, showLoadError } from '../utils/setupDemoUI'
 
 const audio = new Audio('guitar.mp3')
 const audioContext = createAudioContext(44100)
 
 // At load: the module, the context and the configs. The chain waits for the first Play.
-const demo = await loadSteerableNafx()
+const demo = await loadSteerableNafx().catch(showLoadError)
 
 const { removeLoadingIndicator } = setupDemoUI({
   audio,

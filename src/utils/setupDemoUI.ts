@@ -58,6 +58,27 @@ export const renderVerdict = (
   return note.textContent
 }
 
+/** An error as the page shows it: its name and message (a DOMException's too). */
+const describeError = (error: unknown): string =>
+  error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+
+/**
+ * Show why the demo could not start in place of the loading overlay's spinner, then throw
+ * `error` on, so the console keeps it whole. Each page's load ends with it when its anira setup
+ * fails (a page that is not cross-origin isolated, a module or a model that does not load):
+ * without it the overlay would stay on "Loading demo…" for good.
+ */
+export const showLoadError = (error: unknown): never => {
+  const overlay = document.getElementById('loading-indicator')
+  if (overlay) {
+    overlay.querySelector('.loading-overlay__spinner')?.remove()
+    overlay.classList.add('loading-overlay--error')
+    const text = overlay.querySelector('.loading-overlay__text')
+    if (text) text.textContent = `The demo could not start. ${describeError(error)}`
+  }
+  throw error
+}
+
 export type DemoUIOptions = {
   audio: HTMLAudioElement
   audioContext: AudioContext
@@ -119,6 +140,14 @@ export const setupDemoUI = ({
   audioToggleButton.parentElement?.after(verdictNote)
   verdictNote.after(tryButton)
 
+  // Why the last Play could not start the chain (#play-error), under the controls; the console
+  // has the whole error.
+  const playError = document.createElement('div')
+  playError.id = 'play-error'
+  playError.className = 'verdict-note'
+  playError.hidden = true
+  tryButton.after(playError)
+
   const showVerdict = (demo: StartedDemo) => renderVerdict(demo, verdictNote, tryButton)
 
   let started: StartedDemo | null = null
@@ -174,8 +203,11 @@ export const setupDemoUI = ({
       try {
         await ensureStarted()
         await audio.play()
+        playError.hidden = true
       } catch (error) {
         console.error('Failed to start audio playback:', error)
+        playError.textContent = `Could not start: ${describeError(error)}`
+        playError.hidden = false
         syncToggleLabel()
       }
     } else {
