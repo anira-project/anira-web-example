@@ -1,12 +1,12 @@
 import { loadJsCallback } from './setup'
 import { createAudioContext } from '../utils/audioContext'
-import { connectDryWet, setupDemoUI } from '../utils/setupDemoUI'
+import { connectDryWet, setupDemoUI, showLoadError } from '../utils/setupDemoUI'
 
 const audio = new Audio('vibes.mp3')
 const audioContext = createAudioContext(48000)
 
 // At load: the module, the context and the configs. The chain waits for the first Play.
-const demo = await loadJsCallback()
+const demo = await loadJsCallback().catch(showLoadError)
 
 // The page's own inference threads, on the context without a pool: each an
 // anira_inference_thread that anira runs as a Wasm Worker on the module's memory, which imports

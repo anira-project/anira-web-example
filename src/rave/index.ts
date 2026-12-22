@@ -1,7 +1,7 @@
 import { loadRave } from './setup'
 import { setupControls } from './controls'
 import { createAudioContext } from '../utils/audioContext'
-import { setupDemoUI } from '../utils/setupDemoUI'
+import { setupDemoUI, showLoadError } from '../utils/setupDemoUI'
 
 // The realtime inference workshop's demo input: slow synthesized chords, the kind of sound the
 // magnetic resonator piano model was trained on (on drums it mostly falls silent).
@@ -10,7 +10,7 @@ const audio = new Audio('chords.wav')
 const audioContext = createAudioContext(44100)
 
 // At load: the module, the context and the configs. The chain waits for the first Play.
-const demo = await loadRave()
+const demo = await loadRave().catch(showLoadError)
 
 // The graph:
 //   source ─┬─► dryDelay ─────────────────────► dryGain ─┐

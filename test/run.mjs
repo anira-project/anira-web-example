@@ -11,6 +11,9 @@
 //   moment after a click on Play, with no console error, no page error and no refused load. Each
 //   prepare prints a line per plan with what it measured; a page whose plan is not real-time on
 //   this machine shows "Try nonetheless", which the harness clicks (so a slower machine passes).
+// - a demo page that is not cross-origin isolated (the built site without COOP/COEP, its
+//   coi-serviceworker refused): its setup fails, and the loading overlay must say why instead of
+//   spinning on (what an iPhone showed while coi-serviceworker sent Safari COEP credentialless).
 // Then the same pages once more under Vite's dev server, which serves the package from
 // node_modules as it is (not pre-bundled). Live audio is not observable headless: the demo pages
 // are smoke-run only, by ear is for a person.
@@ -45,6 +48,8 @@ const CHECKS = [
 const PAGES = ['index.html', 'licenses.html']
 // The slow path's page: a check page of its own (window.anira_test_result).
 const SLOW = 'slow'
+// A demo page that is not cross-origin isolated (runNotIsolated), in the build mode only.
+const NOT_ISOLATED = 'not-isolated'
 // The demo pages: they build an anira chain on load and have a Play button.
 const DEMOS = [
   'simple-gain-stereo.html',
@@ -69,7 +74,8 @@ const types = {
   '.txt': 'text/plain',
 }
 
-const serveStatic = async () => {
+// `isolated: false` serves the same files without COOP/COEP (the not-isolated check).
+const serveStatic = async ({ isolated = true } = {}) => {
   const server = http.createServer((request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
     const file = path.join(outDir, pathname === '/' ? 'index.html' : pathname)
@@ -80,8 +86,10 @@ const serveStatic = async () => {
     }
     response.writeHead(200, {
       'Content-Type': types[path.extname(file)] ?? 'application/octet-stream',
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
+      ...(isolated && {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+      }),
     })
     fs.createReadStream(file).pipe(response)
   })
@@ -416,6 +424,39 @@ const runPage = async (browser, base, pathname, demo) => {
   await page.close()
 }
 
+// A demo page that is not cross-origin isolated: nothing isolates it (no headers, its
+// coi-serviceworker answered with 404), so anira's setup fails. The overlay must show the reason
+// in place of its spinner (showLoadError of src/utils/setupDemoUI.ts); the page's uncaught error
+// is the expected one here, not a failure.
+const runNotIsolated = async (browser, base) => {
+  const page = await browser.newPage()
+  page.on('console', (message) =>
+    console.log(`page ${message.type()}: ${message.text()}`)
+  )
+  await page.route('**/coi-serviceworker.min.js', (route) =>
+    route.fulfill({ status: 404 })
+  )
+  try {
+    await page.goto(`${base}simple-gain-stereo.html`)
+    if (await page.evaluate(() => crossOriginIsolated))
+      throw new Error('the page is cross-origin isolated after all')
+    await page.waitForFunction(
+      () => document.querySelector('#loading-indicator.loading-overlay--error'),
+      null,
+      { timeout: 30000 }
+    )
+    const text = await page.textContent('#loading-indicator .loading-overlay__text')
+    if (/^The demo could not start\. \S/.test(text ?? ''))
+      console.log(
+        `ok: a page that is not cross-origin isolated says why it could not start: ${text}`
+      )
+    else fail(`${NOT_ISOLATED}: the overlay says "${text}"`)
+  } catch (error) {
+    fail(`${NOT_ISOLATED}: ${error.message}`)
+  }
+  await page.close()
+}
+
 for (const name of browsers) {
   const browserType = { chromium, firefox }[name]
   if (!browserType) throw new Error(`no browser '${name}': chromium, firefox or all`)
@@ -443,6 +484,15 @@ for (const name of browsers) {
         }
       } finally {
         await server.close()
+      }
+      if (mode === 'build' && selected(NOT_ISOLATED)) {
+        console.log(`-- ${name} ${mode}: a page that is not cross-origin isolated`)
+        const plain = await serveStatic({ isolated: false })
+        try {
+          await runNotIsolated(browser, plain.url)
+        } finally {
+          await plain.close()
+        }
       }
     }
   } finally {
